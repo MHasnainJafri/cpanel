@@ -2,9 +2,14 @@
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/mhasnainjafri/cpanel.svg)](https://packagist.org/packages/mhasnainjafri/cpanel)
 [![Total Downloads](https://img.shields.io/packagist/dt/mhasnainjafri/cpanel.svg)](https://packagist.org/packages/mhasnainjafri/cpanel)
+[![Monthly Downloads](https://img.shields.io/packagist/dm/mhasnainjafri/cpanel.svg)](https://packagist.org/packages/mhasnainjafri/cpanel/stats)
 [![Tests](https://github.com/MHasnainJafri/cpanel/actions/workflows/main.yml/badge.svg)](https://github.com/MHasnainJafri/cpanel/actions/workflows/main.yml)
 [![PHP Version](https://img.shields.io/packagist/php-v/mhasnainjafri/cpanel.svg)](https://packagist.org/packages/mhasnainjafri/cpanel)
 [![License](https://img.shields.io/github/license/MHasnainJafri/cpanel.svg)](LICENSE.md)
+
+> ### 📦 48,000+ installs on Packagist
+> Used by PHP developers and hosting teams, with about **20,000 installs every month**.
+> See the live numbers on **[packagist.org/packages/mhasnainjafri/cpanel](https://packagist.org/packages/mhasnainjafri/cpanel/stats)**.
 
 **Automate your hosting from PHP.** Create email accounts, databases, domains, DNS records, SSL certificates, cron jobs, backups, whole cPanel accounts and more, in a line or two of readable code.
 
