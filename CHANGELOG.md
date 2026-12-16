@@ -3,6 +3,11 @@
 All notable changes to `mhasnainjafri/cpanel` are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## 2.0.1 - 2026-12-16
+
+### Changed
+- CI: update `actions/checkout` to v5 (removes the Node.js 20 deprecation warning). No change to the package code.
+
 ## 2.0.0 - 2026-12-16
 
 A complete rebuild: framework-agnostic, WHM support, 27 feature modules, and up to date with cPanel & WHM 140.
