@@ -2,493 +2,440 @@
 
 namespace MHasnainJafri\Cpanel;
 
-use Illuminate\Support\Facades\Config;
-
-class Cpanel
-{
-    protected $config;
-    protected $protocol;
-    protected $domain;
-    protected $port;
-    protected $user;
-    protected $token;
-    protected $username;
-
-    public function __construct($cpanel_domain = null, $cpanel_api_token = null, $cpanel_username = null, $protocol = 'https', $port = 2083)
-    {
-        $this->config = Config::get('cpanel');
-
-        // Check if any of the parameters are provided, otherwise use the values from the config array
-        $this->protocol = $cpanel_domain ? $protocol : $this->config['protocol'];
-        $this->port = $cpanel_domain ? $port : $this->config['port'];
-        $this->domain = $cpanel_domain ?? $this->config['domain'];
-        $this->username = $cpanel_domain ? $cpanel_username : $this->config['username'];
-        $this->token = $cpanel_domain ? $cpanel_api_token : $this->config['api_token'];
-    }
-
-
-
-
-
-
+use MHasnainJafri\Cpanel\Http\Connection;
+use MHasnainJafri\Cpanel\Http\HttpResponse;
+use MHasnainJafri\Cpanel\Modules\Cpanel as Modules;
 
 /**
- * Get the cPanel disk quota information for the authenticated user.
+ * Client for a single cPanel account (UAPI, plus API 2 for the few things UAPI lacks).
  *
- * @return array An array with the API response, API URL, status, and error information.
- */
-public function getCpanelDiskQuotaInfo()
-{
-    // Set the cPanel API module and function for getting disk quota info
-    $module = "Quota";
-    $function = "get_local_quota_info";
-
-    // Call the CpanelApi function to perform the cPanel API request
-    return $this->CpanelApi($module, $function);
-}
-
-/**
- * Get statistics from the cPanel Stats Bar API endpoint.
+ *     $cpanel = new Cpanel([
+ *         'host'     => 'example.com',
+ *         'username' => 'exampleuser',
+ *         'token'    => 'YOUR_API_TOKEN',
+ *     ]);
  *
- * @param string $display The type of statistics to retrieve, separated by a vertical bar (|).
- * @return array An array with the API response, API URL, status, and error information.
- */
-public function getCpanelStatsBarStats($display)
-{
-    // Set the cPanel API module and function for getting statistics from the StatsBar
-    $module = "StatsBar";
-    $function = "get_stats";
-
-    // Prepare the parameters for the cPanel API call
-    $parameters = array(
-        'display' => $display,
-    );
-
-    // Call the CpanelApi function to perform the cPanel API request
-    return $this->CpanelApi($module, $function, $parameters);
-}
-
-/**
- * Create a new POP email account.
+ *     $cpanel->email()->create('hello@example.com', 'S3cure-Pass!');
+ *     $cpanel->mysql()->createDatabase('exampleuser_app');
  *
- * @param string $username The username for the email account (e.g., 'noreply@xyz.com').
- * @param string $password The password for the email account.
- * @return array An array with the API response, API URL, status, and error information.
+ * Or reach any account through WHM: $whm->asUser('exampleuser')->email()->accounts();
  */
-public function createPopEmailAccount($username, $password)
+class Cpanel extends Client
 {
-    // Set the cPanel API module and function for adding POP email account
-    $module = "Email";
-    $function = "add_pop";
+    public const DEFAULT_PORT = 2083;
 
-    // Prepare the parameters for the cPanel API call
-    $parameters = array(
-        'email' => $username, // We use the username as the email prefix
-        'password' => $password,
-    );
+    /** @var Whm|null set when this account is reached through WHM */
+    private $whm;
 
-    // Call the CpanelApi function to perform the cPanel API request
-    return $this->CpanelApi($module, $function, $parameters);
-}
-
-
-/**
- * Get the count of POP email accounts.
- *
- * @return array An array with the API response, API URL, status, and error information.
- */
-public function getPopEmailCount()
-{
-    // Set the cPanel API module and function for getting POP email account count
-    $module = "Email";
-    $function = "count_pops";
-
-    // Call the CpanelApi function to perform the cPanel API request
-    return $this->CpanelApi($module, $function);
-}
-
-
-
-/**
- * Delete held email messages for a specific email account.
- *
- * @param string $email The email address for which held messages should be deleted (e.g., 'username@example.com').
- * @return array An array with the API response, API URL, status, and error information.
- */
-public function deleteHeldMessages($email)
-{
-    // Set the cPanel API module and function for deleting held messages
-    $module = "Email";
-    $function = "delete_held_messages";
-
-    // Prepare the parameters for the cPanel API call
-    $parameters = array(
-        'email' => $email,
-    );
-
-    // Call the CpanelApi function to perform the cPanel API request
-    return $this->CpanelApi($module, $function, $parameters);
-}
-
-/**
- * Delete a POP email account for the specified email address.
- *
- * @param string $email The email address for which the POP account should be deleted (e.g., 'user@domain.com').
- * @return array An array with the API response, API URL, status, and error information.
- */
-public function deletePopEmailAccount($email)
-{
-    // Set the cPanel API module and function for deleting a POP email account
-    $module = "Email";
-    $function = "delete_pop";
-
-    // Prepare the parameters for the cPanel API call
-    $parameters = array(
-        'email' => $email,
-    );
-
-    // Call the CpanelApi function to perform the cPanel API request
-    return $this->CpanelApi($module, $function, $parameters);
-}
-
-
-/**
- * Send email client configuration settings to a specified email address.
- *
- * @param string $email The email address to which the client settings should be sent (e.g., 'user@example.com').
- * @param string $account The cPanel account username associated with the email address (e.g., 'username').
- * @return array An array with the API response, API URL, status, and error information.
- */
-public function dispatchClientSettings($email, $account)
-{
-    // Set the cPanel API module and function for sending email client settings
-    $module = "Email";
-    $function = "dispatch_client_settings";
-
-    // Prepare the parameters for the cPanel API call
-    $parameters = array(
-        'to' => $email,
-        'account' => $account,
-    );
-
-    // Call the CpanelApi function to perform the cPanel API request
-    return $this->CpanelApi($module, $function, $parameters);
-}
-
-
-
-/**
- * Edit the mailbox quota for a specific email account under a domain.
- *
- * @param string $email The email account (e.g., 'user').
- * @param string $domain The domain associated with the email account (e.g., 'example.com').
- * @param int $quota The new mailbox quota size in megabytes.
- * @return array An array with the API response, API URL, status, and error information.
- */
-public function editMailboxQuota($email, $domain, $quota)
-{
-    // Set the cPanel API module and function for editing the mailbox quota
-    $module = "Email";
-    $function = "edit_pop_quota";
-
-    // Prepare the parameters for the cPanel API call
-    $parameters = array(
-        'email' => $email,
-        'domain' => $domain,
-        'quota' => $quota,
-    );
-
-    // Call the CpanelApi function to perform the cPanel API request
-    return $this->CpanelApi($module, $function, $parameters);
-}
-
+    /** @var string|null */
+    private $proxyUser;
 
     /**
-     * Creates a subdomain on a cPanel hosting account.
+     * Create a client.
      *
-     * @param string $subdomain The name of the subdomain to be created.
-     * @param string $rootdomain The root domain under which the subdomain will be added.
-     * @param string $dir The directory path where the subdomain files will be stored (relative to the root domain).
-     * @return array|null The result of the cPanel API call or null if an error occurs.
+     *     new Cpanel(['host' => ..., 'username' => ..., 'token' => ...]);   // options array
+     *     new Cpanel('example.com', 'TOKEN', 'exampleuser');                // v1 style
+     *     new Cpanel();   // Laravel config('cpanel') or CPANEL_* environment variables
+     *
+     * Options: host, username, token (or password), port (2083), scheme (https),
+     * verify_ssl (true), timeout (30), connect_timeout (10), retries (2), transport.
+     *
+     * @param array<string,mixed>|string|null $host
+     */
+    public function __construct($host = null, ?string $token = null, ?string $username = null, string $protocol = 'https', int $port = self::DEFAULT_PORT)
+    {
+        if (is_array($host)) {
+            $options = $host;
+        } elseif ($host !== null && $host !== '') {
+            $options = ['host' => $host, 'token' => $token, 'username' => $username, 'scheme' => $protocol, 'port' => $port];
+        } else {
+            $options = static::defaultOptions();
+        }
+
+        $this->connection = new Connection($options, 'cpanel', self::DEFAULT_PORT);
+    }
+
+    /**
+     * Static constructor, handy for one-liners.
+     *
+     * @param array<string,mixed> $options
+     *
+     * @return static
+     */
+    public static function make(array $options)
+    {
+        return new static($options);
+    }
+
+    /**
+     * A client that runs every call as $user through WHM's uapi_cpanel / cpanel proxy.
+     *
+     * @return static
+     */
+    public static function viaWhm(Whm $whm, string $user)
+    {
+        $client = new static([]);
+        $client->connection = null;
+        $client->whm = $whm;
+        $client->proxyUser = $user;
+
+        return $client;
+    }
+
+    /**
+     * The cPanel username this client acts as.
+     */
+    public function username(): string
+    {
+        return $this->proxyUser ?? ($this->connection ? $this->connection->username() : '');
+    }
+
+    // ================================================================= raw calls
+
+    /**
+     * Call any UAPI function: uapi('Email', 'list_pops', ['domain' => 'example.com']).
+     *
+     * @param array<string,mixed> $params
+     */
+    public function uapi(string $module, string $function, array $params = []): Response
+    {
+        if ($this->whm !== null) {
+            return $this->finish($this->whm->uapiAs((string) $this->proxyUser, $module, $function, $params));
+        }
+
+        [$http, $request] = $this->connection->send('POST', sprintf('/execute/%s/%s', rawurlencode($module), rawurlencode($function)), $params);
+
+        return $this->finish(new Response(Response::UAPI, $module.'::'.$function, $http, $request));
+    }
+
+    /**
+     * Call a legacy cPanel API 2 function. Only use it for features UAPI does not cover.
+     *
+     * @param array<string,mixed> $params
+     */
+    public function api2(string $module, string $function, array $params = []): Response
+    {
+        if ($this->whm !== null) {
+            return $this->finish($this->whm->api2As((string) $this->proxyUser, $module, $function, $params));
+        }
+
+        $query = [
+            'cpanel_jsonapi_user' => $this->connection->username(),
+            'cpanel_jsonapi_apiversion' => 2,
+            'cpanel_jsonapi_module' => $module,
+            'cpanel_jsonapi_func' => $function,
+        ] + $params;
+
+        [$http, $request] = $this->connection->send('POST', '/json-api/cpanel', $query);
+
+        return $this->finish(new Response(Response::API2, $module.'::'.$function, $http, $request));
+    }
+
+    // ================================================================= feature modules
+
+    public function email(): Modules\Email
+    {
+        return $this->module(Modules\Email::class);
+    }
+
+    public function mysql(): Modules\Mysql
+    {
+        return $this->module(Modules\Mysql::class);
+    }
+
+    /**
+     * Alias of mysql().
+     */
+    public function databases(): Modules\Mysql
+    {
+        return $this->mysql();
+    }
+
+    public function postgres(): Modules\Postgres
+    {
+        return $this->module(Modules\Postgres::class);
+    }
+
+    public function domains(): Modules\Domains
+    {
+        return $this->module(Modules\Domains::class);
+    }
+
+    public function dns(): Modules\Dns
+    {
+        return $this->module(Modules\Dns::class);
+    }
+
+    public function ssl(): Modules\Ssl
+    {
+        return $this->module(Modules\Ssl::class);
+    }
+
+    public function ftp(): Modules\Ftp
+    {
+        return $this->module(Modules\Ftp::class);
+    }
+
+    public function files(): Modules\Files
+    {
+        return $this->module(Modules\Files::class);
+    }
+
+    public function cron(): Modules\Cron
+    {
+        return $this->module(Modules\Cron::class);
+    }
+
+    public function backups(): Modules\Backups
+    {
+        return $this->module(Modules\Backups::class);
+    }
+
+    public function php(): Modules\Php
+    {
+        return $this->module(Modules\Php::class);
+    }
+
+    public function redirects(): Modules\Redirects
+    {
+        return $this->module(Modules\Redirects::class);
+    }
+
+    public function tokens(): Modules\Tokens
+    {
+        return $this->module(Modules\Tokens::class);
+    }
+
+    public function stats(): Modules\Stats
+    {
+        return $this->module(Modules\Stats::class);
+    }
+
+    /**
+     * Git Version Control repositories and deployments.
+     */
+    public function git(): Modules\Git
+    {
+        return $this->module(Modules\Git::class);
+    }
+
+    /**
+     * Node.js, Python and Ruby applications (Application Manager / Passenger).
+     */
+    public function apps(): Modules\Apps
+    {
+        return $this->module(Modules\Apps::class);
+    }
+
+    /**
+     * Web Apps: containerised Node.js apps deployed from Git (cPanel 138+).
+     */
+    public function webApps(): Modules\WebApps
+    {
+        return $this->module(Modules\WebApps::class);
+    }
+
+    /**
+     * WordPress sites managed by WP Toolkit.
+     */
+    public function wordpress(): Modules\WordPress
+    {
+        return $this->module(Modules\WordPress::class);
+    }
+
+    // ================================================================= classic (v1) methods
+    //
+    // These keep the exact signatures and array return shape of version 1, so existing
+    // code keeps working. New code should prefer the modules above, which return Response.
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function getCpanelDiskQuotaInfo()
+    {
+        return $this->legacy('Quota', 'get_local_quota_info');
+    }
+
+    /**
+     * @param string $display e.g. "bandwidthusage|diskusage"
+     *
+     * @return array<string,mixed>
+     */
+    public function getCpanelStatsBarStats($display)
+    {
+        return $this->legacy('StatsBar', 'get_stats', ['display' => $display]);
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function createPopEmailAccount($username, $password)
+    {
+        return $this->legacy('Email', 'add_pop', ['email' => $username, 'password' => $password]);
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function getPopEmailCount()
+    {
+        return $this->legacy('Email', 'count_pops');
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function deleteHeldMessages($email)
+    {
+        return $this->legacy('Email', 'delete_held_messages', ['email' => $email]);
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function deletePopEmailAccount($email)
+    {
+        return $this->legacy('Email', 'delete_pop', ['email' => $email]);
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function dispatchClientSettings($email, $account)
+    {
+        return $this->legacy('Email', 'dispatch_client_settings', ['to' => $email, 'account' => $account]);
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function editMailboxQuota($email, $domain, $quota)
+    {
+        return $this->legacy('Email', 'edit_pop_quota', ['email' => $email, 'domain' => $domain, 'quota' => $quota]);
+    }
+
+    /**
+     * @return array<string,mixed>
      */
     public function createSubDomain($subdomain, $rootdomain, $dir)
     {
-        // Set the cPanel API module and function for adding a subdomain
-        $module = "SubDomain";
-        $function = "addsubdomain";
-
-        // Prepare the parameters for the cPanel API call
-        $parameters = array(
-            'domain'        => $subdomain,     // The name of the subdomain to be created
-            'rootdomain'    => $rootdomain,    // The root domain under which the subdomain will be added
-            'canoff'        => 0,              // Can park or addon domain flag (0: disable, 1: enable)
-            'dir'           => $dir,           // The directory path where the subdomain files will be stored
-            'disallowdot'   => 0               // Disallow period (dot) in subdomain name flag (0: allow, 1: disallow)
-        );
-
-        // Make the cPanel API call and return the result
-        return $this->CpanelApi($module, $function, $parameters);
+        return $this->legacy('SubDomain', 'addsubdomain', [
+            'domain' => $subdomain,
+            'rootdomain' => $rootdomain,
+            'canoff' => 0,
+            'dir' => $dir,
+            'disallowdot' => 0,
+        ]);
     }
 
-
     /**
-     * Creates a new database in cPanel.
-     *
-     * @param string $database_name The name of the database with the prefix of domain to be created.
-     * @return array An array with the API response or error information.
+     * @return array<string,mixed>
      */
     public function createDatabase($database_name)
     {
-        // Set the cPanel API module and function for creating a database
-        $module = "Mysql";
-        $function = "create_database";
-
-        // Prepare the parameters for the cPanel API call
-        $parameters = array(
-            'name' => $database_name    // The name of the database to be created
-        );
-
-        // Make the cPanel API call and return the result
-        return $this->CpanelApi($module, $function, $parameters);
+        return $this->legacy('Mysql', 'create_database', ['name' => $database_name]);
     }
 
-
     /**
-     * Deletes an existing database in cPanel.
-     *
-     * @param string $database_name The name of the database to be deleted.
-     * @return array An array with the API response or error information.
+     * @return array<string,mixed>
      */
     public function deleteDatabase($database_name)
     {
-        // Set the cPanel API module and function for deleting a database
-        $module = "Mysql";
-        $function = "delete_database";
-
-        // Prepare the parameters for the cPanel API call
-        $parameters = array(
-            'name' => $database_name    // The name of the database to be deleted
-        );
-
-        // Make the cPanel API call and return the result
-        return $this->CpanelApi($module, $function, $parameters);
+        return $this->legacy('Mysql', 'delete_database', ['name' => $database_name]);
     }
 
     /**
-     * Retrieves a list of databases available in cPanel.
-     *
-     * @return array An array with the API response containing the list of databases or error information.
+     * @return array<string,mixed>
      */
     public function listDatabases()
     {
-        // Set the cPanel API module and function for listing databases
-        $module = "Mysql";
-        $function = "list_databases";
-
-        // No specific parameters needed for listing databases, so an empty array is used
-        $parameters = array();
-
-        // Make the cPanel API call and return the result
-        return $this->CpanelApi($module, $function, $parameters);
+        return $this->legacy('Mysql', 'list_databases');
     }
 
-
     /**
-     * Creates a new database user in cPanel.
-     *
-     * @param string $username The username of the database user to be created.
-     * @param string $password The password for the new database user.
-     * @return array An array with the API response or error information.
+     * @return array<string,mixed>
      */
     public function createDatabaseUser($username, $password)
     {
-        // Set the cPanel API module and function for creating a database user
-        $module = "Mysql";
-        $function = "create_user";
-
-        // Prepare the parameters for the cPanel API call
-        $parameters = array(
-            'name' => $username,    // The username of the database user to be created
-            'password' => $password // The password for the new database user
-        );
-
-        // Make the cPanel API call and return the result
-        return $this->CpanelApi($module, $function, $parameters);
+        return $this->legacy('Mysql', 'create_user', ['name' => $username, 'password' => $password]);
     }
 
     /**
-     * Deletes an existing database user in cPanel.
-     *
-     * @param string $username The username of the database user to be deleted.
-     * @return array An array with the API response or error information.
+     * @return array<string,mixed>
      */
     public function deleteDatabaseUser($username)
     {
-        // Set the cPanel API module and function for deleting a database user
-        $module = "Mysql";
-        $function = "delete_user";
-
-        // Prepare the parameters for the cPanel API call
-        $parameters = array(
-            'name' => $username    // The username of the database user to be deleted
-        );
-
-        // Make the cPanel API call and return the result
-        return $this->CpanelApi($module, $function, $parameters);
+        return $this->legacy('Mysql', 'delete_user', ['name' => $username]);
     }
 
-
     /**
-     * Sets all privileges for a database user on a specific database in cPanel.
-     *
-     * @param string $database_user The username of the database user.
-     * @param string $database_name The name of the database.
-     * @return array An array with the API response or error information.
+     * @return array<string,mixed>
      */
     public function setAllPrivilegesOnDatabase($database_user, $database_name)
     {
-        // Set the cPanel API module and function for setting privileges on a database
-        $module = "Mysql";
-        $function = "set_privileges_on_database";
-
-        // Prepare the parameters for the cPanel API call
-        $parameters = array(
-            'user' => $database_user,    // The username of the database user
-            'database' => $database_name, // The name of the database
-            'privileges' => 'ALL PRIVILEGES', // Set all privileges for the user on the database
-        );
-
-        // Make the cPanel API call and return the result
-        return $this->CpanelApi($module, $function, $parameters);
+        return $this->legacy('Mysql', 'set_privileges_on_database', [
+            'user' => $database_user,
+            'database' => $database_name,
+            'privileges' => 'ALL PRIVILEGES',
+        ]);
     }
 
     /**
-     * Generic function to call a cPanel UAPI (User-API) method.
-     * This function acts as a wrapper for the 'call' method.
+     * Call any UAPI function and get the v1 array shape back. Prefer uapi() in new code.
      *
-     * @param string $Module The cPanel UAPI module name.
-     * @param string $function The cPanel UAPI function name.
-     * @param array $parameters_array The array of parameters to pass to the cPanel UAPI call.
-     * @return array An array with the API response or error information.
+     * @param array<string,mixed> $parameters_array
+     *
+     * @return array<string,mixed>
      */
-    public function callUAPI($Module, $function, $parameters_array = array())
+    public function callUAPI($Module, $function, $parameters_array = [])
     {
-        return $this->CpanelApi($Module, $function, $parameters_array);
+        return $this->legacy($Module, $function, (array) $parameters_array);
     }
 
+    /**
+     * @param array<string,mixed> $args
+     *
+     * @return array<string,mixed>
+     */
+    public function CpanelApi($module, $function, $args = [])
+    {
+        return $this->legacy($module, $function, (array) $args);
+    }
 
     /**
-     * Performs a cURL request to the cPanel API.
+     * @param array<string,mixed> $params
      *
-     * @param string $module The cPanel API module to be called.
-     * @param string $function The function within the cPanel API module to be executed.
-     * @param array $args The parameters to be passed to the cPanel API call.
-     * @return array An array with the API response, status, and error information.
+     * @return array<string,mixed>
      */
-    public function CpanelApi($module, $function, $args = array())
+    private function legacy(string $module, string $function, array $params = []): array
     {
-        // Prepare the parameters for the cPanel API call
-        $parameters = '';
-        if (count($args) > 0) {
-            foreach ($args as $key => $value) {
-                $parameters .= '&' . $key . '=' . urlencode($value);
-            }
+        $previous = $this->throwOnError;
+        $this->throwOnError = false;
+
+        try {
+            $response = $this->uapi($module, $function, $params);
+        } catch (Exceptions\ConfigurationException $e) {
+            $response = new Response(Response::UAPI, $module.'::'.$function, new HttpResponse(0, '', [], $e->getMessage(), -1));
+        } finally {
+            $this->throwOnError = $previous;
         }
 
-        // Construct the API call URL
-        $url = $this->protocol . '://' . $this->domain . ':' . $this->port . '/execute/' . $module;
-        $url .= "/" . $function;
-        if (count($args) > 0) {
-            $url .= '?' . $parameters;
+        return $response->toLegacyArray();
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    protected static function defaultOptions(): array
+    {
+        $config = static::laravelConfig('cpanel');
+
+        if ($config !== null) {
+            unset($config['whm']);
+
+            return $config;
         }
 
-        // Set headers for the cURL request
-        $headers = array(
-            "Authorization: cpanel " . $this->username . ':' . $this->token,
-            "cache-control: no-cache"
-        );
-
-        // Initialize cURL
-        $curl = curl_init();
-
-        // Configure cURL options
-        curl_setopt_array($curl, array(
-            CURLOPT_PORT => $this->port,
-            CURLOPT_URL => $url,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => "",
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 30,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => "GET",
-            CURLOPT_POSTFIELDS => "",
-            CURLOPT_HTTPHEADER => $headers,
-        ));
-
-        // Disable SSL verification (for localhost or self-signed certificates)
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 0);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, 0);
-
-        // Execute the cURL request and capture the response
-        $curl_res = curl_exec($curl);
-        $err = curl_error($curl);
-        $err_no = curl_errno($curl);
-        $header_size = curl_getinfo($curl, CURLINFO_HEADER_SIZE);
-        $header = substr($curl_res, 0, $header_size);
-        $body = substr($curl_res, $header_size);
-
-        // Close the cURL session
-        curl_close($curl);
-
-        // Decode the cURL response
-        $curl_response_decoded = json_decode($curl_res);
-
-        // Prepare the response array
-        $response = array();
-
-        // Store API call details and response data in the response array
-        $response['inputs']['url'] = $url;
-        $response['curl_response'] = array(
-            'curl_response' => $curl_res,
-            'curl_response_decoded' => $curl_response_decoded,
-            'header_size' => $header_size,
-            'headers' => $headers,
-            'header' => $header,
-            'body' => $body,
-            'error' => $err,
-            'err_no' => $err_no,
-        );
-
-        // Check for cURL errors and handle them
-        if (!empty($err_no)) {
-            $response['status'] = 'failed';
-            $response['errors'] = [$err];
-            return $response;
-        }
-
-        // Check for API errors and handle them
-        if (isset($curl_response_decoded->errors) && count($curl_response_decoded->errors) > 0) {
-            $response['status'] = 'failed';
-            if (is_object($curl_response_decoded->errors)) {
-                $curl_response_decoded->errors = (array) $curl_response_decoded->errors;
-            }
-            if (is_array($curl_response_decoded->errors)) {
-                $response['errors'] = $curl_response_decoded->errors;
-            } else {
-                $response['errors'] = [$curl_response_decoded->errors];
-            }
-            return $response;
-        } else {
-            // If no errors found, check for response status
-            if (isset($curl_response_decoded->status) && $curl_response_decoded->status == 0) {
-                $response['status'] = 'failed';
-                $response['errors'] = [$curl_response_decoded->errors];
-                return $response;
-            } else {
-                $response['data'] = json_decode($curl_res);
-                $response['status'] = 'success';
-                return $response;
-            }
-        }
+        return static::environment('CPANEL_');
     }
 }

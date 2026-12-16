@@ -4,57 +4,44 @@ namespace MHasnainJafri\Cpanel;
 
 use Illuminate\Support\ServiceProvider;
 
+/**
+ * Laravel integration. Auto-discovered; nothing to register by hand.
+ */
 class CpanelServiceProvider extends ServiceProvider
 {
-    /**
-     * Bootstrap the application services.
-     */
-    public function boot()
+    public function boot(): void
     {
-        /*
-         * Optional methods to load your package assets
-         */
-        // $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'cpanel');
-        // $this->loadViewsFrom(__DIR__.'/../resources/views', 'cpanel');
-        // $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
-        // $this->loadRoutesFrom(__DIR__.'/routes.php');
-
         if ($this->app->runningInConsole()) {
             $this->publishes([
-                __DIR__.'/../config/config.php' => config_path('cpanel.php'),
-            ], 'config');
-
-            // Publishing the views.
-            /*$this->publishes([
-                __DIR__.'/../resources/views' => resource_path('views/vendor/cpanel'),
-            ], 'views');*/
-
-            // Publishing assets.
-            /*$this->publishes([
-                __DIR__.'/../resources/assets' => public_path('vendor/cpanel'),
-            ], 'assets');*/
-
-            // Publishing the translation files.
-            /*$this->publishes([
-                __DIR__.'/../resources/lang' => resource_path('lang/vendor/cpanel'),
-            ], 'lang');*/
-
-            // Registering package commands.
-            // $this->commands([]);
+                __DIR__.'/../config/config.php' => $this->app->configPath('cpanel.php'),
+            ], ['cpanel-config', 'config']);
         }
     }
 
-    /**
-     * Register the application services.
-     */
-    public function register()
+    public function register(): void
     {
-        // Automatically apply the package configuration
         $this->mergeConfigFrom(__DIR__.'/../config/config.php', 'cpanel');
 
-        // Register the main class to use with the facade
-        $this->app->singleton('cpanel', function () {
-            return new Cpanel;
+        $this->app->singleton(Cpanel::class, function ($app) {
+            $config = (array) $app['config']->get('cpanel', []);
+            unset($config['whm']);
+
+            return new Cpanel($config);
         });
+
+        $this->app->singleton(Whm::class, function ($app) {
+            return new Whm((array) $app['config']->get('cpanel.whm', []));
+        });
+
+        $this->app->alias(Cpanel::class, 'cpanel');
+        $this->app->alias(Whm::class, 'whm');
+    }
+
+    /**
+     * @return string[]
+     */
+    public function provides(): array
+    {
+        return [Cpanel::class, Whm::class, 'cpanel', 'whm'];
     }
 }

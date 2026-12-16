@@ -1,25 +1,32 @@
 {
     "name": "mhasnainjafri/cpanel",
-    "description": "Laravel CPanel API Library for Managing cPanel Functionalities",
+    "description": "A modern, framework-agnostic PHP client for the cPanel UAPI and WHM API: email, databases, domains, DNS, SSL, FTP, files, cron, backups, accounts, packages and more. Laravel ready.",
     "keywords": [
         "cpanel",
+        "whm",
         "cpanel-api",
-        "cpanel-library",
-        "cpanel-management",
-        "cpanel-utilities",
+        "whm-api",
+        "uapi",
+        "cpanel-uapi",
+        "whm-api-1",
+        "web-hosting",
+        "hosting-automation",
+        "reseller",
         "cpanel-email",
         "cpanel-database",
-        "cpanel-subdomain",
-        "cpanel-disk-quota",
+        "cpanel-dns",
+        "cpanel-ssl",
+        "autossl",
+        "laravel",
         "laravel-cpanel",
-        "laravel-cpanel-library",
-        "laravel-cpanel-api",
-        "laravel-cpanel-management",
-        "laravel-cpanel-utilities"
-    ],   
-    "minimum-stability": "stable",
- 
-    "homepage": "https://github.com/mhasnainjafri",
+        "symfony",
+        "php"
+    ],
+    "homepage": "https://github.com/MHasnainJafri/cpanel",
+    "support": {
+        "issues": "https://github.com/MHasnainJafri/cpanel/issues",
+        "source": "https://github.com/MHasnainJafri/cpanel"
+    },
     "license": "MIT",
     "type": "library",
     "authors": [
@@ -29,8 +36,17 @@
             "role": "Developer"
         }
     ],
-    "require": {},
-    "require-dev": {},
+    "require": {
+        "php": "^7.4 || ^8.0",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
+    },
+    "suggest": {
+        "illuminate/support": "For the Laravel service provider, facades and config publishing."
+    },
     "autoload": {
         "psr-4": {
             "MHasnainJafri\\Cpanel\\": "src"
@@ -44,18 +60,23 @@
     "scripts": {
         "test": "vendor/bin/phpunit",
         "test-coverage": "vendor/bin/phpunit --coverage-html coverage"
-
     },
     "config": {
         "sort-packages": true
     },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
     "extra": {
+        "branch-alias": {
+            "dev-main": "2.x-dev"
+        },
         "laravel": {
             "providers": [
                 "MHasnainJafri\\Cpanel\\CpanelServiceProvider"
             ],
             "aliases": {
-                "Cpanel": "MHasnainJafri\\Cpanel\\CpanelFacade"
+                "Cpanel": "MHasnainJafri\\Cpanel\\CpanelFacade",
+                "Whm": "MHasnainJafri\\Cpanel\\WhmFacade"
             }
         }
     }
